@@ -1,0 +1,722 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nebula Chat - Deep Space HUD Edition</title>
+    <!-- FontAwesome & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Orbitron:wght@500;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        hud: {
+                            black: '#07080a',
+                            dark: '#0d0e12',
+                            panel: '#12141a',
+                            border: 'rgba(212, 163, 89, 0.25)',
+                            borderLight: 'rgba(255, 255, 255, 0.08)',
+                            gold: '#d4a359',
+                            goldGlow: 'rgba(212, 163, 89, 0.4)',
+                            orange: '#e65c00',
+                            slate: '#8c93a4'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        orbitron: ['Orbitron', 'sans-serif'],
+                        mono: ['Space Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* HUD Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #07080a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d4a359;
+            border-radius: 2px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f0c175;
+        }
+
+        /* HUD Glass & Border Tokens */
+        .hud-border {
+            border: 1px solid rgba(212, 163, 89, 0.2);
+        }
+        .hud-border-light {
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .hud-card {
+            background: rgba(18, 20, 26, 0.85);
+            backdrop-filter: blur(12px);
+        }
+        .hud-box-gold {
+            border: 1px solid #d4a359;
+            box-shadow: 0 0 10px rgba(212, 163, 89, 0.15);
+        }
+
+        /* Background Grid Overlay */
+        .bg-hud-grid {
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* Tactical Corner Accents */
+        .tactical-corner {
+            position: relative;
+        }
+        .tactical-corner::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            width: 8px;
+            height: 8px;
+            border-top: 2px solid #d4a359;
+            border-left: 2px solid #d4a359;
+        }
+        .tactical-corner::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            right: -1px;
+            width: 8px;
+            height: 8px;
+            border-bottom: 2px solid #d4a359;
+            border-right: 2px solid #d4a359;
+        }
+
+        /* Planet/Nebula Glow */
+        .nebula-glow-gold {
+            box-shadow: 0 0 60px rgba(212, 163, 89, 0.3);
+        }
+
+        /* Scanline FX */
+        .scanline {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+            background-size: 100% 4px;
+            z-index: 40;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body class="bg-hud-black text-slate-200 font-sans h-screen flex flex-col overflow-hidden antialiased selection:bg-hud-gold selection:text-black bg-hud-grid">
+
+    <!-- Scanline FX -->
+    <div class="scanline"></div>
+
+    <!-- GLOBAL TOP HUD HEADER -->
+    <header class="h-14 border-b border-white/10 bg-hud-dark/95 px-4 flex items-center justify-between z-30 shrink-0 font-mono">
+        <!-- Brand Title -->
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 bg-hud-gold rounded-none rotate-45 animate-pulse inline-block"></span>
+                <h1 class="font-orbitron font-extrabold text-base tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-hud-gold via-amber-200 to-white">NEBULA // HUD SYSTEM</h1>
+            </div>
+            <span class="hidden md:inline-block text-[10px] text-hud-slate border border-white/10 px-2 py-0.5 uppercase tracking-widest">DEEP SPACE TRANSMISSIONS</span>
+        </div>
+
+        <!-- System Stats Bar -->
+        <div class="hidden lg:flex items-center gap-6 text-xs text-hud-slate">
+            <div class="flex items-center gap-2">
+                <span class="text-white font-bold">BIO SUIT:</span>
+                <span class="text-hud-gold font-mono">50% LIGHTER</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-white font-bold">HUD:</span>
+                <span class="text-emerald-400 font-mono">ACTIVE</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-white font-bold">OXYGEN:</span>
+                <span class="text-hud-gold font-mono">8HRS REMAINING</span>
+            </div>
+        </div>
+
+        <!-- Explorer Account -->
+        <div class="flex items-center gap-3">
+            <div class="text-left hidden sm:block">
+                <p class="text-xs font-bold text-white font-mono">ANNA // R-400</p>
+                <p class="text-[9px] text-hud-gold font-mono uppercase tracking-widest">COMMANDER</p>
+            </div>
+            <div class="w-8 h-8 rounded-none border border-hud-gold p-0.5">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" class="w-full h-full object-cover">
+            </div>
+        </div>
+    </header>
+
+    <!-- NEBULA SELECTOR STRIP (Inspired by image top selector) -->
+    <nav class="bg-hud-dark border-b border-white/10 py-2.5 px-4 overflow-x-auto flex items-center justify-center gap-6 sm:gap-12 shrink-0 font-orbitron text-xs tracking-widest z-20">
+        <span class="text-[10px] text-hud-gold/60 uppercase font-mono hidden md:inline">DISCOVER NEBULAE & DEEP SPACE:</span>
+        <button onclick="switchPlanet('ORION')" id="tab-ORION" class="planet-tab text-hud-gold font-bold border-b-2 border-hud-gold transition-all duration-200 uppercase py-1">ORION</button>
+        <button onclick="switchPlanet('HELIX')" id="tab-HELIX" class="planet-tab text-slate-400 hover:text-white transition-all duration-200 uppercase py-1 border-b-2 border-transparent">HELIX</button>
+        <button onclick="switchPlanet('CARINA')" id="tab-CARINA" class="planet-tab text-slate-400 hover:text-white transition-all duration-200 uppercase py-1 border-b-2 border-transparent">CARINA</button>
+        <button onclick="switchPlanet('CRAB')" id="tab-CRAB" class="planet-tab text-slate-400 hover:text-white transition-all duration-200 uppercase py-1 border-b-2 border-transparent">CRAB</button>
+        <button onclick="switchPlanet('VEIL')" id="tab-VEIL" class="planet-tab text-slate-400 hover:text-white transition-all duration-200 uppercase py-1 border-b-2 border-transparent">VEIL</button>
+        <button onclick="switchPlanet('ROSETTE')" id="tab-ROSETTE" class="planet-tab text-slate-400 hover:text-white transition-all duration-200 uppercase py-1 border-b-2 border-transparent">ROSETTE</button>
+    </nav>
+
+    <!-- MAIN DASHBOARD CONTENT AREA -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- LEFT SIDEBAR: MISSION CHATS & SPECS -->
+        <aside id="sidebar" class="w-80 bg-hud-dark/90 border-l border-white/10 flex flex-col shrink-0 z-20">
+            <!-- Channels / Transmissions List Header -->
+            <div class="p-3 border-b border-white/10 flex items-center justify-between font-mono">
+                <span class="text-xs text-hud-gold font-bold uppercase tracking-wider"><i class="fa-solid fa-satellite ml-1"></i> قنوات الاتصال</span>
+                <span class="text-[10px] text-slate-500 font-mono">ENCRYPTION: 256-BIT</span>
+            </div>
+
+            <!-- Channels & DMs List -->
+            <div class="flex-1 overflow-y-auto p-2 space-y-4 font-mono text-xs">
+                
+                <!-- AI Bot Direct Chat -->
+                <div onclick="selectChat('ai-bot')" id="chat-item-ai-bot" class="chat-item cursor-pointer p-3 bg-hud-panel border border-hud-gold/40 hover:border-hud-gold transition-all tactical-corner">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-orbitron font-bold text-hud-gold flex items-center gap-2">
+                            <i class="fa-solid fa-microchip text-xs"></i> Nebula AI
+                        </span>
+                        <span class="text-[9px] bg-hud-gold/20 text-hud-gold px-1.5 py-0.5 uppercase">BOT</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 truncate">المساعد الفلكي الكوني متصل...</p>
+                </div>
+
+                <!-- Mission Channels -->
+                <div class="space-y-1">
+                    <p class="text-[10px] text-slate-500 uppercase px-2 mb-1">محطات السُدم الفضائية</p>
+                    <button onclick="selectChat('mars-colony')" id="chat-item-mars-colony" class="chat-item w-full text-right p-2.5 bg-hud-panel/40 border border-white/5 hover:border-hud-gold/50 text-slate-300 hover:text-white flex items-center justify-between transition-all">
+                        <span class="flex items-center gap-2"><span class="text-hud-gold font-bold">#</span> محطة-أوريون</span>
+                        <span class="text-[9px] text-slate-500 font-mono">NEB-01</span>
+                    </button>
+                    <button onclick="selectChat('deep-space')" id="chat-item-deep-space" class="chat-item w-full text-right p-2.5 bg-hud-panel/40 border border-white/5 hover:border-hud-gold/50 text-slate-300 hover:text-white flex items-center justify-between transition-all">
+                        <span class="flex items-center gap-2"><span class="text-hud-gold font-bold">#</span> الاتصالات-العميقة</span>
+                        <span class="text-[9px] text-slate-500 font-mono">ORBIT</span>
+                    </button>
+                    <button onclick="selectChat('astrophotography')" id="chat-item-astrophotography" class="chat-item w-full text-right p-2.5 bg-hud-panel/40 border border-white/5 hover:border-hud-gold/50 text-slate-300 hover:text-white flex items-center justify-between transition-all">
+                        <span class="flex items-center gap-2"><span class="text-hud-gold font-bold">#</span> معرض-الصور-الفريد</span>
+                        <span class="text-[9px] text-slate-500 font-mono">FEED</span>
+                    </button>
+                </div>
+
+                <!-- Direct Messages with Astronauts -->
+                <div class="space-y-1">
+                    <p class="text-[10px] text-slate-500 uppercase px-2 mb-1">طاقم رواد الفضاء</p>
+                    <button onclick="selectChat('dm-tariq')" id="chat-item-dm-tariq" class="chat-item w-full text-right p-2 bg-hud-panel/40 border border-white/5 hover:border-hud-gold/50 flex items-center gap-2.5 transition-all">
+                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80" class="w-7 h-7 object-cover border border-hud-gold/40">
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-xs text-slate-200 truncate">د. طارق (عالم فلك)</h4>
+                            <p class="text-[10px] text-slate-500 truncate">تحليل الطيف الضوئي للسديم</p>
+                        </div>
+                    </button>
+                    <button onclick="selectChat('dm-sarah')" id="chat-item-dm-sarah" class="chat-item w-full text-right p-2 bg-hud-panel/40 border border-white/5 hover:border-hud-gold/50 flex items-center gap-2.5 transition-all">
+                        <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80" class="w-7 h-7 object-cover border border-hud-gold/40">
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-xs text-slate-200 truncate">سارة (مستكشفة الأعماق)</h4>
+                            <p class="text-[10px] text-slate-500 truncate">لقطات السديم جاهزة 🌌</p>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- BIO SUIT SPEC WIDGET (Matching layout in user image) -->
+                <div class="pt-2 border-t border-white/10">
+                    <div class="p-3 bg-slate-950 border border-hud-gold/30 tactical-corner space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-orbitron text-hud-gold uppercase font-bold">ENHANCED LUXURY</span>
+                            <span class="text-[9px] text-slate-400 font-mono">$100 UPGRADE</span>
+                        </div>
+                        <h4 class="text-sm font-orbitron font-extrabold text-white">BIO SUIT 2.0</h4>
+                        <p class="text-[10px] text-slate-400 leading-tight">بدلة تكتيكية ذات حماية أشعة فوق بنفسجية ومكثفات أكسجين ذكية.</p>
+                        
+                        <div class="grid grid-cols-3 gap-1 pt-2 font-mono text-center">
+                            <div class="p-1 border border-white/10 bg-hud-panel">
+                                <span class="block text-xs font-bold text-hud-gold">50%</span>
+                                <span class="text-[8px] text-slate-400 uppercase">LIGHTER</span>
+                            </div>
+                            <div class="p-1 border border-white/10 bg-hud-panel">
+                                <span class="block text-xs font-bold text-white">HUD</span>
+                                <span class="text-[8px] text-slate-400 uppercase">CONTROLS</span>
+                            </div>
+                            <div class="p-1 border border-white/10 bg-hud-panel">
+                                <span class="block text-xs font-bold text-hud-gold">8HRS</span>
+                                <span class="text-[8px] text-slate-400 uppercase">OXYGEN</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- CENTER CHAT & NEBULA TRANSMISSION HUD -->
+        <main class="flex-1 flex flex-col bg-hud-dark/70 relative z-10 overflow-hidden">
+            
+            <!-- NEBULA HERO BANNER (Directly matching image visual, replaced planet with detailed NEBULA) -->
+            <div id="planet-hero-banner" class="p-4 sm:p-6 border-b border-white/10 bg-gradient-to-r from-hud-black via-hud-panel to-hud-dark flex flex-col lg:flex-row items-center justify-between gap-6 shrink-0 relative overflow-hidden">
+                
+                <!-- Glowing Aura FX -->
+                <div class="absolute -left-10 -bottom-10 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="flex items-center gap-6 relative z-10">
+                    <!-- Nebula Visual Element Container -->
+                    <div class="relative shrink-0 w-28 h-28 sm:w-32 sm:h-32">
+                        <img id="planet-main-img" src="https://images.unsplash.com/photo-1543722530-d2c3201371e7?w=500&auto=format&fit=crop&q=80" class="w-full h-full object-cover rounded-full nebula-glow-gold border-2 border-hud-gold/60">
+                        <div class="absolute inset-0 border border-hud-gold/40 rounded-full animate-ping opacity-20"></div>
+                        <!-- HUD Target Ring overlay -->
+                        <div class="absolute -inset-2 border border-dashed border-hud-gold/30 rounded-full pointer-events-none"></div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center gap-3">
+                            <h2 id="planet-title" class="text-2xl sm:text-3xl font-orbitron font-black tracking-wider text-white">ORION NEBULA</h2>
+                            <span id="planet-trip-tag" class="text-[10px] font-mono border border-hud-gold text-hud-gold px-2 py-0.5 uppercase tracking-widest">1,344 LIGHT YRS</span>
+                        </div>
+                        <p id="planet-desc" class="text-xs text-slate-400 max-w-md mt-1 leading-relaxed">
+                            سديم جبار أو Orion Nebula هو أحد أنشط السُدم الفلكية وتجمعات ولادة النجوم في كوكبة الجبار الكونية.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- HUD STATS BOXES (Styled exactly after specs in image) -->
+                <div class="flex items-center gap-2 sm:gap-3 font-mono shrink-0 relative z-10">
+                    <div class="p-2 sm:p-3 bg-slate-950 border border-white/10 text-center min-w-[80px] tactical-corner">
+                        <span id="stat-gravity" class="block text-base sm:text-lg font-bold text-hud-gold">24 LY</span>
+                        <span class="text-[9px] text-slate-500 uppercase tracking-widest">DIAMETER</span>
+                    </div>
+                    <div class="p-2 sm:p-3 bg-slate-950 border border-white/10 text-center min-w-[80px] tactical-corner">
+                        <span id="stat-day" class="block text-base sm:text-lg font-bold text-white">10K K</span>
+                        <span class="text-[9px] text-slate-500 uppercase tracking-widest">GAS TEMP</span>
+                    </div>
+                    <div class="p-2 sm:p-3 bg-slate-950 border border-white/10 text-center min-w-[80px] tactical-corner">
+                        <span id="stat-temp" class="block text-base sm:text-lg font-bold text-amber-400">98% H2</span>
+                        <span class="text-[9px] text-slate-500 uppercase tracking-widest">DENSITY</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHAT HEADER & ACTIONS -->
+            <div class="px-4 py-2 bg-slate-950/90 border-b border-white/10 flex items-center justify-between font-mono text-xs z-10">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-terminal text-hud-gold"></i>
+                    <span id="current-chat-title" class="font-bold text-white uppercase tracking-wider">سجل الاتصالات: #محطة-أوريون</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] text-emerald-400 flex items-center gap-1">
+                        <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span> TRANSMITTING LIVE
+                    </span>
+                </div>
+            </div>
+
+            <!-- MESSAGE FEED LOG -->
+            <div id="message-container" class="flex-1 overflow-y-auto p-4 space-y-4 relative z-10">
+                <!-- Messages dynamically inserted here -->
+            </div>
+
+            <!-- TYPING / AI PROCESSING INDICATOR -->
+            <div id="typing-indicator" class="px-4 py-1.5 bg-slate-950 text-xs text-hud-gold font-mono hidden items-center gap-2 border-t border-hud-gold/20">
+                <i class="fa-solid fa-spinner animate-spin"></i>
+                <span>NEBULA AI ANALYZING TRANSMISSION...</span>
+            </div>
+
+            <!-- ATTACHMENT PREVIEW BAR -->
+            <div id="attachment-preview" class="px-4 py-2 bg-slate-950 border-t border-hud-gold/40 hidden flex items-center justify-between z-10">
+                <div class="flex items-center gap-3">
+                    <img id="attachment-image-preview" src="" class="w-10 h-10 object-cover border border-hud-gold">
+                    <div>
+                        <p id="attachment-name" class="text-xs font-mono font-bold text-white">nebula_scan.jpg</p>
+                        <p class="text-[10px] text-hud-gold font-mono">READY TO TRANSMIT TO STATION</p>
+                    </div>
+                </div>
+                <button onclick="removeAttachment()" class="text-slate-400 hover:text-red-400 p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- CHAT INPUT FOOTER (Tactical HUD Box) -->
+            <footer class="p-3 bg-hud-dark border-t border-white/10 z-20">
+                <form id="chat-form" onsubmit="handleSendMessage(event)" class="flex items-center gap-2 font-mono">
+                    <button type="button" onclick="triggerFileUpload()" title="إرفاق صورة فضائية" class="p-3 bg-hud-panel border border-white/10 hover:border-hud-gold text-hud-gold transition-colors">
+                        <i class="fa-solid fa-camera text-sm"></i>
+                    </button>
+                    <input type="file" id="file-input" class="hidden" accept="image/*" onchange="handleFileSelected(event)">
+
+                    <input type="text" id="message-input" placeholder="اكتب إشارة الاتصال... (اكتب @Nebula للتحدث مع الذكاء الاصطناعي)" class="flex-1 bg-slate-950 border border-white/10 px-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-hud-gold transition-all">
+
+                    <button type="submit" class="bg-hud-gold hover:bg-amber-400 text-black font-extrabold px-6 py-3 text-xs tracking-widest font-orbitron uppercase transition-all shadow-md flex items-center gap-2 shrink-0">
+                        <span>إرسال</span> <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </footer>
+        </main>
+
+        <!-- RIGHT SIDEBAR: EXPLORER TESTIMONIALS & LAUNCH DECK -->
+        <aside class="w-72 bg-hud-dark border-r border-white/10 hidden xl:flex flex-col justify-between p-4 z-20 font-mono">
+            <!-- Space Photo Rocket Deck -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                    <span class="text-xs font-orbitron font-bold text-hud-gold uppercase">DEEP EXPLORATION</span>
+                    <span class="text-[9px] text-slate-500">VOYAGER-IX</span>
+                </div>
+                <div class="relative rounded-none border border-hud-gold/30 overflow-hidden h-48 bg-slate-950">
+                    <img src="https://images.unsplash.com/photo-1517976487492-5750f3195933?w=400&auto=format&fit=crop&q=80" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+                    <div class="absolute bottom-2 left-2 right-2 flex justify-between items-center text-[10px]">
+                        <span class="bg-hud-gold text-black px-1.5 py-0.5 font-bold">DEEP SCAN ACTIVE</span>
+                        <span class="text-white">ORION CORE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Astronaut Testimonial Card (Replicating Douglas Quaid box from image) -->
+            <div class="p-3 bg-slate-950 border border-white/10 tactical-corner space-y-2 mt-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-[9px] text-slate-500 uppercase">TESTIMONIALS</span>
+                    <div class="flex gap-1 text-hud-gold text-[10px]">
+                        <i class="fa-solid fa-chevron-left cursor-pointer"></i>
+                        <i class="fa-solid fa-chevron-right cursor-pointer"></i>
+                    </div>
+                </div>
+                <h4 class="text-xs font-orbitron font-bold text-white uppercase">DOUGLAS QUAID</h4>
+                <p class="text-[10px] text-slate-400 italic leading-relaxed">
+                    "استكشاف سديم أوريون كان تجربة استثنائية! أنظمة التنبؤ البصري والدردشة الكونية تعمل بنسبة دقة عالية جداً."
+                </p>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC FOR NEBULA HUD & CHAT ENGINE -->
+    <script>
+        // Nebula Information Database (Data aligned with deep space UI)
+        const planetData = {
+            'ORION': {
+                title: 'ORION NEBULA',
+                trip: '1,344 LIGHT YRS',
+                desc: 'سديم جبار أو Orion Nebula هو أحد أنشط السُدم الفلكية وتجمعات ولادة النجوم في كوكبة الجبار الكونية.',
+                img: 'https://images.unsplash.com/photo-1543722530-d2c3201371e7?w=500&auto=format&fit=crop&q=80',
+                gravity: '24 LY',
+                day: '10K K',
+                temp: '98% H2'
+            },
+            'HELIX': {
+                title: 'HELIX NEBULA',
+                trip: '655 LIGHT YRS',
+                desc: 'يُعرف بسديم العين الكونية، وهو سديم كوكبي يتكون من غازات متأينة ناتجة عن نجم شبي بالمدار.',
+                img: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=500&auto=format&fit=crop&q=80',
+                gravity: '2.5 LY',
+                day: '12K K',
+                temp: '95% He'
+            },
+            'CARINA': {
+                title: 'CARINA NEBULA',
+                trip: '8,500 LIGHT YRS',
+                desc: 'سديم عملاق في كوكبة القاعدة، يحتوي على بعض أضخم وأسطع النجوم المعروفة في مجرة درب التبانة.',
+                img: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=500&auto=format&fit=crop&q=80',
+                gravity: '460 LY',
+                day: '15K K',
+                temp: '99% H2'
+            },
+            'CRAB': {
+                title: 'CRAB NEBULA',
+                trip: '6,500 LIGHT YRS',
+                desc: 'بقايا مستعر أعظم ناتجة عن انفجار نجمي تم رصده في العصور التاريخية القديمة عام 1054م.',
+                img: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500&auto=format&fit=crop&q=80',
+                gravity: '11 LY',
+                day: '8K K',
+                temp: 'O2 & Ne'
+            },
+            'VEIL': {
+                title: 'VEIL NEBULA',
+                trip: '2,400 LIGHT YRS',
+                desc: 'سحاب فلكي خفيف ورائع من الغاز المتأين والغبار، يشكل جزءاً من بقايا مستعر أعظم خفي.',
+                img: 'https://images.unsplash.com/photo-1502134249126-9f3755a50d78?w=500&auto=format&fit=crop&q=80',
+                gravity: '130 LY',
+                day: '9K K',
+                temp: 'H-Alpha'
+            },
+            'ROSETTE': {
+                title: 'ROSETTE NEBULA',
+                trip: '5,000 LIGHT YRS',
+                desc: 'سديم الوردة هو منطقة شاسعة من الغاز والغبار تشبه زهرة الورد، وموطن لولادة مئات النجوم.',
+                img: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=500&auto=format&fit=crop&q=80',
+                gravity: '130 LY',
+                day: '11K K',
+                temp: '97% H2'
+            }
+        };
+
+        // Chat Data Channels
+        const chatsData = {
+            'ai-bot': {
+                name: 'Nebula AI (المساعد الذكي)',
+                messages: [
+                    {
+                        id: 1,
+                        sender: 'Nebula AI',
+                        isBot: true,
+                        time: '10:00:02',
+                        content: 'أهلاً بكِ القائدة **آنا** في نظام تشغيل سُدم الأعماق الكونية! أنا جاهز لمساعدتك في تحليل البيانات الإشارة واستكشاف السُدم الفلكية.'
+                    }
+                ]
+            },
+            'mars-colony': {
+                name: 'محطة-أوريون (NEB-01)',
+                messages: [
+                    {
+                        id: 10,
+                        sender: 'د. طارق',
+                        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
+                        time: '10:14:22',
+                        content: 'تم قياس الطيف الضوئي لقلب سديم أوريون، القراءات متطابقة مع التحليل الجزيئي.'
+                    },
+                    {
+                        id: 11,
+                        sender: 'سارة',
+                        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
+                        time: '10:15:00',
+                        content: 'بدلة Bio Suit 2.0 تعمل بكفاءة حماية عالية ضد الأشعة الكونية!'
+                    }
+                ]
+            },
+            'deep-space': {
+                name: 'الاتصالات-العميقة (#deep-space)',
+                messages: [
+                    {
+                        id: 20,
+                        sender: 'النظام المركزي',
+                        time: '08:00:00',
+                        content: 'تم استقبال موجة ترددية عالية من مركز السديم. الاتصال مستقر.'
+                    }
+                ]
+            },
+            'astrophotography': {
+                name: 'معرض-الصور-الفريد (#astrophotography)',
+                messages: [
+                    {
+                        id: 30,
+                        sender: 'آنا ✨',
+                        isSelf: true,
+                        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+                        time: '09:30:11',
+                        content: 'التقطت هذه الصورة لقلب السديم أثناء الرحلة الاستكشافية!',
+                        attachment: { url: 'https://images.unsplash.com/photo-1543722530-d2c3201371e7?w=600&auto=format&fit=crop&q=80' }
+                    }
+                ]
+            },
+            'dm-tariq': {
+                name: 'د. طارق (عالم فلك)',
+                messages: [
+                    { id: 40, sender: 'د. طارق', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80', time: '10:12:00', content: 'تحليل الطيف الضوئي للسديم جاهز.' }
+                ]
+            },
+            'dm-sarah': {
+                name: 'سارة (مستكشفة الأعماق)',
+                messages: [
+                    { id: 50, sender: 'سارة', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80', time: '09:40:00', content: 'لقطات السديم جاهزة 🌌' }
+                ]
+            }
+        };
+
+        let currentActiveChatId = 'mars-colony';
+        let attachedFile = null;
+
+        // Switch Planet/Nebula Header Info
+        function switchPlanet(planetKey) {
+            const data = planetData[planetKey];
+            if (!data) return;
+
+            document.querySelectorAll('.planet-tab').forEach(tab => {
+                tab.classList.remove('text-hud-gold', 'font-bold', 'border-hud-gold');
+                tab.classList.add('text-slate-400', 'border-transparent');
+            });
+
+            const activeTab = document.getElementById(`tab-${planetKey}`);
+            if (activeTab) {
+                activeTab.classList.remove('text-slate-400', 'border-transparent');
+                activeTab.classList.add('text-hud-gold', 'font-bold', 'border-hud-gold');
+            }
+
+            document.getElementById('planet-title').innerText = data.title;
+            document.getElementById('planet-trip-tag').innerText = data.trip;
+            document.getElementById('planet-desc').innerText = data.desc;
+            document.getElementById('planet-main-img').src = data.img;
+
+            document.getElementById('stat-gravity').innerText = data.gravity;
+            document.getElementById('stat-day').innerText = data.day;
+            document.getElementById('stat-temp').innerText = data.temp;
+        }
+
+        // Chat Room Navigation
+        function selectChat(chatId) {
+            currentActiveChatId = chatId;
+            const chat = chatsData[chatId];
+            if (!chat) return;
+
+            document.getElementById('current-chat-title').innerText = `سجل الاتصالات: ${chat.name}`;
+            renderChatHistory(chatId);
+        }
+
+        // Render Chat History
+        function renderChatHistory(chatId) {
+            const container = document.getElementById('message-container');
+            container.innerHTML = '';
+            const chat = chatsData[chatId];
+            if (!chat || !chat.messages) return;
+
+            chat.messages.forEach(msg => {
+                container.innerHTML += createMessageMarkup(msg);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Message HUD Markup
+        function createMessageMarkup(msg) {
+            const isSelf = msg.isSelf;
+            const isBot = msg.isBot;
+
+            let avatarMarkup = isBot 
+                ? `<div class="w-8 h-8 border border-hud-gold bg-hud-panel text-hud-gold flex items-center justify-center font-mono font-bold shrink-0"><i class="fa-solid fa-microchip"></i></div>`
+                : `<img src="${msg.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}" class="w-8 h-8 border border-white/20 shrink-0 object-cover">`;
+
+            let imgAttachment = '';
+            if (msg.attachment && msg.attachment.url) {
+                imgAttachment = `
+                    <div class="mt-2 border border-hud-gold/40 overflow-hidden max-w-xs">
+                        <img src="${msg.attachment.url}" class="w-full h-36 object-cover">
+                    </div>`;
+            }
+
+            return `
+                <div class="flex gap-3 font-mono text-xs ${isSelf ? 'flex-row-reverse' : ''}">
+                    ${avatarMarkup}
+                    <div class="max-w-[85%] sm:max-w-[75%] space-y-1">
+                        <div class="flex items-center gap-2 ${isSelf ? 'justify-end' : ''}">
+                            <span class="font-bold text-hud-gold font-orbitron">${msg.sender}</span>
+                            <span class="text-[9px] text-slate-500">${msg.time}</span>
+                        </div>
+                        <div class="p-3 bg-hud-panel border ${isSelf ? 'border-hud-gold text-white' : 'border-white/10 text-slate-300'} tactical-corner">
+                            <p class="leading-relaxed">${msg.content}</p>
+                            ${imgAttachment}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Send Message Handler
+        function handleSendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+
+            if (!text && !attachedFile) return;
+
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+
+            const newMsg = {
+                id: Date.now(),
+                sender: 'آنا ✨',
+                isSelf: true,
+                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+                time: timeStr,
+                content: text
+            };
+
+            if (attachedFile) {
+                newMsg.attachment = { url: attachedFile.url };
+                removeAttachment();
+            }
+
+            chatsData[currentActiveChatId].messages.push(newMsg);
+            renderChatHistory(currentActiveChatId);
+            input.value = '';
+
+            if (currentActiveChatId === 'ai-bot' || text.includes('@Nebula')) {
+                simulateAiResponse(text);
+            }
+        }
+
+        // Simulate AI Bot
+        function simulateAiResponse(query) {
+            const indicator = document.getElementById('typing-indicator');
+            indicator.classList.remove('hidden');
+            indicator.classList.add('flex');
+
+            setTimeout(() => {
+                indicator.classList.remove('flex');
+                indicator.classList.add('hidden');
+
+                let responseText = "تم تحليل البيانات المدرسية. الإشارات في هذا السديم مستقرة ومؤشرات الأشعة تدل على سلامة المهمة.";
+
+                if (query.includes('مرحبا') || query.includes('اهلا')) {
+                    responseText = "أهلاً القائدة آنا! أنظمة Nebula AI تعمل بكفاءة 100%. كيف يمكنني توجيه مرصدك الكوني الآن؟";
+                } else if (query.includes('سديم') || query.includes('nebula') || query.includes('أوريون')) {
+                    responseText = "سديم أوريون يقع على مسافة 1,344 سنة ضوئية وهو أحد أكثر المناطق النشطة في تشكل النجوم الجديدة.";
+                }
+
+                const now = new Date();
+                const timeStr = now.toTimeString().split(' ')[0];
+
+                chatsData[currentActiveChatId].messages.push({
+                    id: Date.now(),
+                    sender: 'Nebula AI',
+                    isBot: true,
+                    time: timeStr,
+                    content: responseText
+                });
+                renderChatHistory(currentActiveChatId);
+            }, 1400);
+        }
+
+        // Attachment Handling
+        function triggerFileUpload() {
+            document.getElementById('file-input').click();
+        }
+
+        function handleFileSelected(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    attachedFile = { name: file.name, url: event.target.result };
+                    document.getElementById('attachment-image-preview').src = event.target.result;
+                    document.getElementById('attachment-name').innerText = file.name;
+                    document.getElementById('attachment-preview').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function removeAttachment() {
+            attachedFile = null;
+            document.getElementById('attachment-preview').classList.add('hidden');
+            document.getElementById('file-input').value = '';
+        }
+
+        // Initial Setup
+        window.onload = function() {
+            switchPlanet('ORION');
+            selectChat('mars-colony');
+        };
+    </script>
+</body>
+</html>
+```
